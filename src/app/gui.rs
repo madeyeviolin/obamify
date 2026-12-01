@@ -691,7 +691,7 @@ impl App for ObamifyApp {
                                                     [slider_w, 20.0],
                                                     egui::Slider::new(
                                                         &mut settings.sidelen,
-                                                        64..=256,
+                                                        64..=calculate::util::MAX_SIDELEN,
                                                     )
                                                     .text("resolution"),
                                                 );
@@ -1218,7 +1218,7 @@ fn prompt_image(
 }
 
 fn ensure_reasonable_size(img: SourceImg) -> SourceImg {
-    let max_side = 512;
+    let max_side = 1024;
     let (w, h) = img.dimensions();
     if w <= max_side && h <= max_side {
         return img;
