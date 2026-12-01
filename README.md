@@ -31,6 +31,7 @@ Run 'xattr -C <path/to/app.app>' in your terminal to remove the damaged app warn
 
 # Contributing
 
+
 Please open an issue or a pull request if you have any suggestions or find any bugs :)
 
 # How it works
