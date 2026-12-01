@@ -349,6 +349,16 @@ impl Pixel {
 
 const SWAPS_PER_GENERATION_PER_PIXEL: usize = 128;
 
+/// Keep per-generation work bounded at high resolutions: full effort up to 128x128,
+/// then scale per-pixel swaps down ~linearly (min 24) so 512x512 stays tractable.
+fn swaps_per_pixel(sidelen: u32) -> usize {
+    if sidelen <= 128 {
+        SWAPS_PER_GENERATION_PER_PIXEL
+    } else {
+        (SWAPS_PER_GENERATION_PER_PIXEL * 128 / sidelen as usize).max(24)
+    }
+}
+
 pub fn process_genetic<S: ProgressSink>(
     unprocessed: UnprocessedPreset,
     settings: GenerationSettings,
@@ -383,15 +393,16 @@ pub fn process_genetic<S: ProgressSink>(
         .collect::<Vec<_>>();
 
     let mut rng = frand::Rand::with_seed(12345);
-    let swaps_per_generation = SWAPS_PER_GENERATION_PER_PIXEL * pixels.len();
+    let swaps_per_generation = swaps_per_pixel(settings.sidelen) * pixels.len();
+    let decay = if settings.sidelen > 256 { 0.985 } else { 0.99 };
 
     let mut max_dist = settings.sidelen;
     loop {
         let mut swaps_made = 0;
         for _ in 0..swaps_per_generation {
             let apos = rng.gen_range(0..pixels.len() as u32) as usize;
-            let ax = apos as u16 % settings.sidelen as u16;
-            let ay = apos as u16 / settings.sidelen as u16;
+            let ax = (apos % settings.sidelen as usize) as u16;
+            let ay = (apos / settings.sidelen as usize) as u16;
             let bx = (ax as i16 + rng.gen_range(-(max_dist as i16)..(max_dist as i16 + 1)))
                 .clamp(0, settings.sidelen as i16 - 1) as u16;
             let by = (ay as i16 + rng.gen_range(-(max_dist as i16)..(max_dist as i16 + 1)))
@@ -466,7 +477,7 @@ pub fn process_genetic<S: ProgressSink>(
             1.0 - max_dist as f32 / settings.sidelen as f32,
         ));
 
-        max_dist = (max_dist as f32 * 0.99).max(2.0) as u32;
+        max_dist = (max_dist as f32 * decay).max(2.0) as u32;
     }
 }
 

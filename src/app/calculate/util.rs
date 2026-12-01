@@ -136,6 +136,10 @@ pub struct GenerationSettings {
     pub source_crop_scale: CropScale,
 }
 
+/// Highest selectable resolution (cells per side). Was 256 upstream.
+/// Raise at your own risk: CPU physics + GPU seed textures scale with sidelen^2.
+pub const MAX_SIDELEN: u32 = 512;
+
 pub type SourceImg = image::RgbImage;
 
 impl GenerationSettings {
